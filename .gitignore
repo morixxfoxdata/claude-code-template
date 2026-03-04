@@ -1,0 +1,52 @@
+# Python
+__pycache__/
+*.py[cod]
+*$py.class
+*.so
+*.egg-info/
+*.egg
+dist/
+build/
+*.whl
+
+# Virtual environments
+.venv/
+venv/
+ENV/
+
+# Environment variables
+.env
+.env.*
+!.env.example
+
+# IDE
+.vscode/
+.idea/
+*.swp
+*.swo
+*~
+.DS_Store
+Thumbs.db
+
+# Testing
+.pytest_cache/
+.coverage
+htmlcov/
+.mypy_cache/
+
+# Claude Code session data
+.claude/logs/
+.claude/checkpoints/
+CLAUDE.local.md
+
+# Codex CLI session data
+.codex/logs/
+
+# Gemini CLI session data
+.gemini/logs/
+
+# Type checker cache
+.ty_cache/
+
+# Temporary files
+*.tmp
