@@ -67,6 +67,135 @@ claude
 poe all   # runs lint + typecheck + test
 ```
 
+## Integration into Existing Repository
+
+Already have a project? You can integrate the Orchestra configuration into any existing repository.
+
+### Prerequisites
+
+- An existing git repository
+- [Claude Code](https://docs.anthropic.com/en/docs/claude-code), [Codex CLI](https://github.com/openai/codex), and [Gemini CLI](https://github.com/google-gemini/gemini-cli) installed
+- Python 3.11+ (for hooks)
+
+### Step 1: Copy Configuration Directories
+
+```bash
+# Clone the template
+git clone https://github.com/<template-owner>/agent-orchestra.git /tmp/agent-orchestra
+
+# Copy the three agent configuration directories
+cp -r /tmp/agent-orchestra/.claude/  /path/to/your-project/.claude/
+cp -r /tmp/agent-orchestra/.codex/   /path/to/your-project/.codex/
+cp -r /tmp/agent-orchestra/.gemini/  /path/to/your-project/.gemini/
+
+# Clean up
+rm -rf /tmp/agent-orchestra
+```
+
+> **Do NOT copy** `src/`, `.venv/`, `uv.lock`, `README.md`, `LICENSE`, or `pyproject.toml` (merge settings instead).
+
+### Step 2: Update `.gitignore`
+
+Append the following entries to your existing `.gitignore`:
+
+```gitignore
+# AI CLI session data
+.claude/logs/
+.claude/checkpoints/
+CLAUDE.local.md
+.codex/logs/
+.gemini/logs/
+.ty_cache/
+```
+
+### Step 3: Merge `pyproject.toml` Settings
+
+Add dev dependencies (skip any you already have):
+
+```bash
+uv add --dev ruff ty pytest poethepoet   # if using uv
+# or: pip install ruff ty pytest poethepoet
+# or: poetry add --group dev ruff ty pytest poethepoet
+```
+
+Add tool configurations to your `pyproject.toml` (only sections you don't already have):
+
+```toml
+[tool.ruff]
+target-version = "py311"
+line-length = 88
+
+[tool.ruff.lint]
+select = ["E", "W", "F", "I", "B", "UP"]
+ignore = ["E501"]
+
+[tool.ruff.format]
+quote-style = "double"
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+pythonpath = ["src"]          # adjust to your source layout
+addopts = "-v --tb=short"
+
+[tool.poe.tasks]
+lint = "ruff check . && ruff format --check ."
+format = "ruff check --fix . && ruff format ."
+typecheck = "ty check src/"   # adjust path as needed
+test = "pytest -v"
+all = ["lint", "typecheck", "test"]
+```
+
+### Step 4: Customize for Your Toolchain
+
+Files that may need adjustment depending on your existing tools:
+
+| File | When to Modify |
+|------|---------------|
+| `.claude/rules/dev-environment.md` | You use poetry/pip instead of uv, or black instead of ruff |
+| `.claude/hooks/lint-on-save.py` | Lines 82-108 hardcode `uv run ruff` and `uv run ty` commands |
+| `.claude/settings.json` | Add project-specific tool permissions to `permissions.allow` |
+| `.claude/docs/DESIGN.md` | Replace template content with your project's architecture |
+| `.claude/rules/language.md` | Change response language (default: Japanese) |
+
+**Example: Adapting `lint-on-save.py` for black + mypy:**
+
+```python
+# Before (lines 82-108)
+run_command(["uv", "run", "ruff", "format", file_path], ...)
+run_command(["uv", "run", "ruff", "check", "--fix", file_path], ...)
+run_command(["uv", "run", "ty", "check", file_path], ...)
+
+# After
+run_command(["black", file_path], ...)
+run_command(["flake8", file_path], ...)
+run_command(["mypy", file_path], ...)
+```
+
+### Step 5: Verify
+
+```bash
+cd /path/to/your-project
+
+# Launch Claude Code — settings should load automatically
+claude
+
+# Verify CLI connections
+codex exec --model gpt-5.3-codex --sandbox read-only --full-auto "Hello" 2>/dev/null
+gemini -p "Hello" 2>/dev/null
+
+# Run /init inside Claude Code to auto-detect your project structure
+```
+
+### What Gets Integrated
+
+| Component | Count | Description |
+|-----------|-------|-------------|
+| **Rules** | 7 | Coding principles, security, testing, dev-environment, language, delegation rules |
+| **Hooks** | 9 | Auto-lint, error routing, agent suggestions, CLI logging |
+| **Skills** | 14 | `/startproject`, `/team-implement`, `/team-review`, `/checkpointing`, and more |
+| **Agents** | 3 | general-purpose, gemini-explore, codex-debugger |
+| **Docs** | templates | DESIGN.md, library docs template, research directory |
+
 ## Project Structure
 
 ```
